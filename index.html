@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f3b57">
+  <title>ENT OT Register</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="OT Register">
+  <link rel="preconnect" href="https://www.googleapis.com">
+  <link rel="preconnect" href="https://sheets.googleapis.com">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+  <!-- Session expired bar -->
+  <div id="reconnect" class="reconnect" hidden>
+    <span>Your session has expired.</span>
+    <button id="btnReconnect" class="btn small light">Reconnect</button>
+  </div>
+
+  <!-- ========== SIGN IN ========== -->
+  <section id="signin" class="screen signin">
+    <div class="signin-card">
+      <img src="icons/icon-192.png" alt="" class="logo" width="88" height="88">
+      <h1 class="app-name">ENT OT Register</h1>
+      <p class="muted dept-name"></p>
+      <button id="btnSignIn" class="btn primary big">Sign in with Google</button>
+      <p id="signinMsg" class="msg"></p>
+      <p class="muted small">Only invited accounts can open this app.</p>
+    </div>
+  </section>
+
+  <!-- ========== HOME (all cases) ========== -->
+  <section id="home" class="screen" hidden>
+    <header class="topbar">
+      <div class="wrap topbar-row">
+        <div>
+          <h1 class="title app-name">ENT OT Register</h1>
+          <p class="sub" id="who"></p>
+        </div>
+        <button id="btnMenu" class="avatar" aria-label="Account menu"></button>
+      </div>
+      <div class="wrap stats">
+        <div class="stat"><b id="stTotal">0</b><span>Total cases</span></div>
+        <div class="stat"><b id="stMonth">0</b><span>This month</span></div>
+        <div class="stat"><b id="stMedia">0</b><span>Media files</span></div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="tools">
+        <input id="q" class="input search" type="search" placeholder="Search name, MR no., operation, surgeon" aria-label="Search">
+        <select id="fOp" class="input" aria-label="Filter by operation"></select>
+        <input id="fMonth" class="input" type="month" aria-label="Filter by month">
+      </div>
+      <div class="row-between">
+        <p id="count" class="muted small"></p>
+        <button id="btnRefresh" class="link-btn">Refresh</button>
+      </div>
+      <p id="status" class="msg"></p>
+      <div id="list"></div>
+    </main>
+
+    <button id="fab" class="fab" hidden>+ New case</button>
+  </section>
+
+  <!-- ========== CASE FOLDER ========== -->
+  <section id="case" class="screen" hidden>
+    <header class="topbar">
+      <div class="wrap">
+        <button id="btnBack" class="back">← All cases</button>
+        <h1 id="cName" class="title"></h1>
+        <p id="cSub" class="sub"></p>
+        <div id="cActions" class="actions">
+          <button id="btnEdit" class="ghost-light">Edit details</button>
+          <button id="btnDelete" class="ghost-light">Delete case</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <dl id="cDetails" class="details"></dl>
+
+      <div class="media-head">
+        <h2>Media</h2>
+        <button id="btnReloadMedia" class="link-btn">Refresh</button>
+      </div>
+      <div id="tabs" class="tabs"></div>
+
+      <div id="uploadBox" class="upload">
+        <button id="btnUpload" class="btn primary">+ Add videos / photos</button>
+        <p class="muted small">You can select many files at once. Files go straight to this case's Google Drive folder.</p>
+        <input id="fileInput" type="file" accept="video/*,image/*" multiple hidden>
+        <div id="queue"></div>
+      </div>
+
+      <p id="mStatus" class="msg"></p>
+      <div id="grid" class="grid"></div>
+    </main>
+  </section>
+
+  <!-- ========== NEW / EDIT CASE FORM ========== -->
+  <div id="formOv" class="overlay" hidden>
+    <form id="form" class="sheet" novalidate>
+      <h2 id="formTitle">New case</h2>
+
+      <h3 class="group">Patient</h3>
+      <div class="grid2">
+        <div><label for="f_mr">MR number *</label><input id="f_mr" class="input" autocomplete="off" inputmode="text"></div>
+        <div><label for="f_name">Patient name *</label><input id="f_name" class="input" autocomplete="off"></div>
+        <div class="full"><label for="f_guardian">Father / Husband name</label><input id="f_guardian" class="input" autocomplete="off"></div>
+      </div>
+
+      <h3 class="group">Operation</h3>
+      <div class="grid2">
+        <div class="full"><label for="f_operation">Operation *</label><input id="f_operation" class="input" list="dlOps" autocomplete="off" placeholder="Choose or type"></div>
+        <div><label for="f_date">Date *</label><input id="f_date" class="input" type="date"></div>
+        <div><label for="f_time">Time</label><input id="f_time" class="input" type="time"></div>
+        <div><label for="f_surgeon">Surgeon</label><input id="f_surgeon" class="input" list="dlStaff" autocomplete="off"></div>
+        <div><label for="f_assistant">Assistant</label><input id="f_assistant" class="input" list="dlStaff" autocomplete="off"></div>
+        <div><label for="f_anaesthetist">Anaesthetist</label><input id="f_anaesthetist" class="input" list="dlStaff" autocomplete="off"></div>
+        <div><label for="f_discharge">Discharge date</label><input id="f_discharge" class="input" type="date"></div>
+      </div>
+
+      <datalist id="dlOps"></datalist>
+      <datalist id="dlStaff"></datalist>
+
+      <p id="formErr" class="msg error"></p>
+      <div class="row">
+        <button type="button" id="btnCancel" class="btn ghost">Cancel</button>
+        <button type="submit" id="btnSave" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ========== CONFIRM ========== -->
+  <div id="confirmOv" class="overlay" hidden>
+    <div class="sheet small-sheet">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmText"></p>
+      <div class="row">
+        <button type="button" id="confirmNo" class="btn ghost">Cancel</button>
+        <button type="button" id="confirmYes" class="btn danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== ACCOUNT MENU ========== -->
+  <div id="menuOv" class="overlay" hidden>
+    <div class="sheet small-sheet">
+      <h2 id="menuName"></h2>
+      <p id="menuEmail" class="muted"></p>
+      <p id="menuRole" class="pill-line"></p>
+      <button id="btnInstall" class="btn primary wide" hidden>Install app on this device</button>
+      <p id="iosHint" class="muted small" hidden>To install on iPhone: tap the Share button in Safari, then "Add to Home Screen".</p>
+      <button id="btnOpenDrive" class="btn ghost wide">Open Drive folder</button>
+      <button id="btnSignOut" class="btn ghost wide">Sign out</button>
+      <button id="btnCloseMenu" class="btn ghost wide">Close</button>
+    </div>
+  </div>
+
+  <!-- ========== MEDIA VIEWER ========== -->
+  <div id="viewer" class="viewer" hidden>
+    <div class="viewer-top">
+      <span id="vTitle"></span>
+      <button id="vClose" class="vbtn">Close ✕</button>
+    </div>
+    <div id="vBody" class="viewer-body"></div>
+    <div class="viewer-bottom">
+      <button id="vPrev" class="vbtn" aria-label="Previous">‹ Prev</button>
+      <a id="vDrive" class="vbtn" target="_blank" rel="noopener">Open in Drive</a>
+      <button id="vDelete" class="vbtn red">Delete</button>
+      <button id="vNext" class="vbtn" aria-label="Next">Next ›</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
