@@ -1,7 +1,7 @@
 // ===== ENT OT Register — Service worker =====
 // Makes the app open fast, installable, and streams videos from Google Drive.
 // When you change any app file later, increase the version number below (v2 -> v3) so phones get the update.
-const VERSION = 'ent-ot-v3';
+const VERSION = 'ent-ot-v4';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'player.js', 'config.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
